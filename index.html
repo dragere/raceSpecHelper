@@ -105,6 +105,20 @@
     .button-primary:hover {
         background-color: #f3f4f6;
     }
+    
+    .button-secondary {
+        background-color: #eef2ff;
+        color: #4338ca;
+        padding: 0.5rem 1.5rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        transition: background-color 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+    .button-secondary:hover {
+        background-color: #e0e7ff;
+    }
 
     .add-point-btn {
         display: flex;
@@ -120,6 +134,12 @@
 
     .add-point-btn:hover {
         color: #3730a3;
+    }
+    
+    .data-actions {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
     }
 
     /* Timeline / Checkpoints */
@@ -188,6 +208,7 @@
 
     .item-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
         margin-top: 0.5rem;
@@ -215,6 +236,24 @@
     .action-btn.edit:hover { background-color: #e5e7eb; }
     .action-btn.remove { background-color: #fee2e2; color: #b91c1c; }
     .action-btn.remove:hover { background-color: #fecaca; }
+    .action-btn.notes { background-color: #fefce8; color: #a16207; }
+    .action-btn.notes:hover { background-color: #fef9c3; }
+    
+    .notes-wrapper {
+        margin-top: 1rem;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 1rem;
+    }
+    .notes-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid #d1d5db;
+        font-family: inherit;
+        font-size: 0.875rem;
+        min-height: 80px;
+    }
 
 
     /* Stats Section */
@@ -302,6 +341,7 @@
       </button>
     </section>
 
+
     <!-- Tracking Section -->
     <section id="tracking-section" class="tracking-section hidden">
       <div class="section-header">
@@ -332,6 +372,18 @@
         </div>
       </div>
     </section>
+    
+    <!-- Data Management Section -->
+    <section class="card">
+      <div class="data-actions">
+          <button id="export-btn" class="button-secondary">Export Data</button>
+          <label class="button-secondary">
+              Import Data
+              <input type="file" id="import-file" accept=".json" style="display: none;">
+          </label>
+      </div>
+    </section>
+    
   </div>
 
   <script>
@@ -343,7 +395,7 @@
     let points = [];
 
     const parsePaceStr = (str) => {
-      if (!str.includes(':')) return parseFloat(str) || 0;
+      if (!str || !str.includes(':')) return parseFloat(str) || 0;
       const [m, s] = str.split(':').map(Number);
       return m + (s || 0) / 60;
     };
@@ -377,6 +429,7 @@
         actualTime: null,
         expectedGoodTime: null,
         expectedBadTime: null,
+        notes: '',
       });
       recalculateAll();
       render();
@@ -484,6 +537,14 @@
       return durationMinutes / last.km;
     }
 
+    function toggleNotes(index) {
+      document.getElementById(`notes-container-${index}`).classList.toggle('hidden');
+    }
+
+    function updateNotes(index, value) {
+      points[index].notes = value;
+    }
+
     // Rendering
     function render() {
       const container = document.getElementById("points-container");
@@ -497,7 +558,6 @@
         if (p.passed) {
           let paceText = '';
           
-          // Find the previous passed point to calculate the split pace
           let prevPassedPoint = null;
           for (let j = i - 1; j >= 0; j--) {
               if (points[j].passed) {
@@ -506,7 +566,6 @@
               }
           }
 
-          // Use the last passed point as a baseline, or the race start time if this is the first point
           const baseTime = prevPassedPoint ? prevPassedPoint.actualTime : startTime;
           const baseKm = prevPassedPoint ? prevPassedPoint.km : 0;
 
@@ -514,7 +573,6 @@
             const durationMinutes = (p.actualTime - baseTime) / 60000;
             const distanceKm = p.km - baseKm;
 
-            // Only show pace if it's a valid calculation
             if (distanceKm > 0 && durationMinutes > 0) {
               const splitPace = durationMinutes / distanceKm;
               paceText = `<br><span style="font-style: italic; color: #4b5563;">Pace since last: ${formatPace(splitPace)} min/km</span>`;
@@ -547,7 +605,11 @@
                 ${buttonIcon}
               </button>
               <button onclick="removePoint(${i})" class="action-btn remove">🗑️</button>
+              <button onclick="toggleNotes(${i})" class="action-btn notes">📝 Notes</button>
             </div>
+          </div>
+          <div id="notes-container-${i}" class="notes-wrapper hidden">
+            <textarea class="notes-textarea" placeholder="Add notes for this point..." oninput="updateNotes(${i}, this.value)">${p.notes || ''}</textarea>
           </div>
         `;
         container.appendChild(div);
@@ -578,9 +640,8 @@
       t.setHours(h, m, 0, 0);
       return t;
     }
-
-    // called when “Start Tracking” is pressed
-    document.getElementById("start-btn").onclick = () => {
+    
+    const startTracking = () => {
       bestPace = parsePaceStr(document.getElementById("best-pace").value || "5:30");
       worstPace = parsePaceStr(document.getElementById("worst-pace").value || "6:15");
 
@@ -596,7 +657,8 @@
       }
     };
 
-    // listen for edits to start time while tracking
+    document.getElementById("start-btn").onclick = startTracking;
+
     document.getElementById("start-time").addEventListener("change", () => {
       if (trackingStarted) {
         startTime = getStartTimeFromInput();
@@ -606,8 +668,73 @@
     });
 
     document.getElementById("add-point").onclick = () => addPoint();
+    
+    // Data Management
+    document.getElementById('export-btn').addEventListener('click', () => {
+        const state = {
+            version: 1,
+            bestPace: document.getElementById('best-pace').value,
+            worstPace: document.getElementById('worst-pace').value,
+            startTime: document.getElementById('start-time').value,
+            points: points.map(p => ({
+                km: p.km,
+                passed: p.passed,
+                actualTime: p.actualTime ? p.actualTime.toISOString() : null,
+                notes: p.notes || ''
+            }))
+        };
+        
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "marathon_spectator_plan.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    });
+
+    document.getElementById('import-file').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) {
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const state = JSON.parse(e.target.result);
+                if (!state || state.version !== 1 || !state.points) {
+                    alert('Invalid or incompatible data file.');
+                    return;
+                }
+                
+                document.getElementById('best-pace').value = state.bestPace || '5:30';
+                document.getElementById('worst-pace').value = state.worstPace || '6:15';
+                document.getElementById('start-time').value = state.startTime || '';
+                
+                points = state.points.map(p => ({
+                    km: p.km,
+                    passed: p.passed,
+                    actualTime: p.actualTime ? new Date(p.actualTime) : null,
+                    notes: p.notes || '',
+                    bestTime: null,
+                    worstTime: null,
+                    expectedGoodTime: null,
+                    expectedBadTime: null
+                }));
+                
+                startTracking();
+
+            } catch(error) {
+                console.error("Error parsing imported file:", error);
+                alert('Error reading or parsing the data file.');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = ''; // Reset input so same file can be loaded again
+    });
+
   </script>
 </body>
 </html>
-
 
