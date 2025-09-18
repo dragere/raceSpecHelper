@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marathon Spectator Assistant</title>
+  <style>
+    /* General Body & Layout */
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+        min-height: 100vh;
+        background-color: #f9fafb;
+        color: #1f2937;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .container {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    /* Card & Section Styles */
+    .card {
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        background-color: #ffffff;
+    }
+
+    .gradient-bg {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .text-white {
+        color: #ffffff;
+    }
+    
+    .tracking-section {
+        margin-bottom: 3rem;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 1rem 0;
+    }
+
+    .section-title.text-dark {
+        color: #1f2937;
+    }
+
+    /* Forms & Inputs */
+    .input-grid {
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .input-group {
+        margin-bottom: 1rem;
+    }
+
+    .label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+
+    .input-field {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        color: #1f2937;
+        border: 1px solid #d1d5db;
+        box-sizing: border-box; /* To include padding in width */
+    }
+
+    /* Buttons */
+    .button-primary {
+        margin-top: 1rem;
+        background-color: #ffffff;
+        color: #4f46e5;
+        padding: 0.5rem 1.5rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        transition: background-color 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .button-primary:hover {
+        background-color: #f3f4f6;
+    }
+
+    .add-point-btn {
+        display: flex;
+        align-items: center;
+        color: #4f46e5;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 500;
+        transition: color 0.2s ease;
+    }
+
+    .add-point-btn:hover {
+        color: #3730a3;
+    }
+
+    /* Timeline / Checkpoints */
+    .timeline > *:not(:last-child) {
+        margin-bottom: 1rem;
+    }
+
+    .timeline-item {
+        position: relative;
+        padding: 1rem 1rem 1rem 3rem;
+        background-color: #ffffff;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        transition: box-shadow 0.2s ease;
+    }
+
+    .timeline-item:hover {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    .timeline-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 23px;
+      top: 32px;
+      height: calc(100% - 16px);
+      width: 2px;
+      background: #e2e8f0;
+    }
+    
+    .timeline-dot {
+        position: absolute;
+        left: 1rem;
+        top: 1.25rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 9999px;
+        background-color: #6366f1;
+        z-index: 1;
+    }
+
+    .checked-item {
+      background-color: #f0fff4;
+      border-left: 4px solid #48bb78;
+    }
+
+    .item-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .item-info {
+        margin-bottom: 0.5rem;
+    }
+
+    .item-title {
+        font-weight: 500;
+        color: #1f2937;
+        margin:0;
+    }
+
+    .item-subtitle {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+
+    .item-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .km-input {
+        width: 5rem;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .action-btn {
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+        border: none;
+        cursor: pointer;
+        line-height: 1.5; /* Align emoji better */
+    }
+    .action-btn.mark { background-color: #dcfce7; color: #15803d; }
+    .action-btn.mark:hover { background-color: #bbf7d0; }
+    .action-btn.edit { background-color: #f3f4f6; color: #6b7280; }
+    .action-btn.edit:hover { background-color: #e5e7eb; }
+    .action-btn.remove { background-color: #fee2e2; color: #b91c1c; }
+    .action-btn.remove:hover { background-color: #fecaca; }
+
+
+    /* Stats Section */
+    .stats-grid {
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .stat-card {
+        padding: 1rem;
+        border-radius: 0.5rem;
+    }
+
+    .stat-card.indigo { background-color: #eef2ff; }
+    .stat-card.green { background-color: #f0fdf4; }
+    .stat-card.purple { background-color: #faf5ff; }
+
+    .stat-title {
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+        margin-top: 0;
+    }
+    .stat-title.indigo { color: #4338ca; }
+    .stat-title.green { color: #16a34a; }
+    .stat-title.purple { color: #7e22ce; }
+
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin: 0;
+    }
+
+    .stat-subtitle {
+        font-size: 0.875rem;
+        color: #4b5563;
+        margin: 0;
+    }
+
+    /* Responsive */
+    @media (min-width: 768px) {
+        .input-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        .item-content {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .item-info {
+            margin-bottom: 0;
+        }
+        .item-actions {
+            margin-top: 0;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+
+    <!-- Pace Input Section -->
+    <section class="card gradient-bg text-white">
+      <h2 class="section-title">Set Pace Expectations</h2>
+      <div class="input-grid">
+        <div class="input-group">
+          <label for="best-pace" class="label">Best Case Pace (min:sec/km)</label>
+          <input id="best-pace" placeholder="5:30" class="input-field">
+        </div>
+        <div class="input-group">
+          <label for="worst-pace" class="label">Worst Case Pace (min:sec/km)</label>
+          <input id="worst-pace" placeholder="6:15" class="input-field">
+        </div>
+      </div>
+      <div class="input-group">
+        <label for="start-time" class="label">Race Start Time</label>
+        <input id="start-time" type="time" class="input-field">
+      </div>
+      <button id="start-btn" class="button-primary">
+        Start Tracking
+      </button>
+    </section>
+
+    <!-- Tracking Section -->
+    <section id="tracking-section" class="tracking-section hidden">
+      <div class="section-header">
+        <h2 class="section-title text-dark">Spectator Points</h2>
+        <button id="add-point" class="add-point-btn">
+          ➕ Add Point
+        </button>
+      </div>
+      <div id="points-container" class="timeline"></div>
+    </section>
+
+    <!-- Stats Section -->
+    <section id="stats-section" class="card hidden">
+      <h2 class="section-title text-dark">Current Progress</h2>
+      <div class="stats-grid">
+        <div class="stat-card indigo">
+          <h3 class="stat-title indigo">Next Checkpoint</h3>
+          <p id="next-checkpoint" class="stat-value"></p>
+          <p id="next-window" class="stat-subtitle"></p>
+        </div>
+        <div class="stat-card green">
+          <h3 class="stat-title green">Passed Checkpoints</h3>
+          <p id="passed-count" class="stat-value"></p>
+        </div>
+        <div class="stat-card purple">
+          <h3 class="stat-title purple">Current Pace Estimate</h3>
+          <p id="pace-estimate" class="stat-value"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // State management
+    let bestPace = 5.5;   // mins/km
+    let worstPace = 6.25;
+    let trackingStarted = false;
+    let startTime = null;
+    let points = [];
+
+    const parsePaceStr = (str) => {
+      if (!str.includes(':')) return parseFloat(str) || 0;
+      const [m, s] = str.split(':').map(Number);
+      return m + (s || 0) / 60;
+    };
+
+    const formatTime = (date) => {
+      if (!date) return '';
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const formatPace = (decimalMinutes) => {
+      if (decimalMinutes === null || !isFinite(decimalMinutes)) return "N/A";
+      const minutes = Math.floor(decimalMinutes);
+      const seconds = Math.round((decimalMinutes - minutes) * 60);
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    };
+
+    const calcTimeFromStart = (km, pace) => {
+      const t = new Date(startTime);
+      t.setMinutes(t.getMinutes() + km * pace);
+      return t;
+    };
+
+    function addPoint(km = null) {
+      const lastKm = points.length > 0 ? points[points.length - 1].km + 5 : 5;
+      const pointKm = km || lastKm;
+      points.push({
+        km: pointKm,
+        bestTime: calcTimeFromStart(pointKm, bestPace),
+        worstTime: calcTimeFromStart(pointKm, worstPace),
+        passed: false,
+        actualTime: null,
+        expectedGoodTime: null,
+        expectedBadTime: null,
+      });
+      recalculateAll();
+      render();
+    }
+
+    function removePoint(index) {
+      points.splice(index, 1);
+      recalculateAll();
+      render();
+    }
+
+    function recalculateAll() {
+      if (!startTime) return;
+
+      // Find the last passed checkpoint (the most reliable baseline)
+      let baseline = null;
+      let baselineIndex = -1;
+      for (let i = points.length - 1; i >= 0; i--) {
+        if (points[i].passed) {
+          baseline = points[i];
+          baselineIndex = i;
+          break;
+        }
+      }
+
+      if (baseline) {
+        // Recalculate future best/worst points based on the last actual time
+        for (let i = baselineIndex + 1; i < points.length; i++) {
+          const p = points[i];
+          const kmDiff = p.km - baseline.km;
+          p.bestTime = new Date(baseline.actualTime.getTime() + kmDiff * bestPace * 60000);
+          p.worstTime = new Date(baseline.actualTime.getTime() + kmDiff * worstPace * 60000);
+        }
+
+        // New logic: Recalculate expected times for future points
+        const passedPoints = points.filter(p => p.passed).sort((a, b) => a.km - b.km);
+        const lastPassedPoint = passedPoints[passedPoints.length - 1]; // same as baseline
+
+        const totalAveragePace = (lastPassedPoint.actualTime - startTime) / (60000 * lastPassedPoint.km);
+        let lastSectionPace;
+
+        if (passedPoints.length > 1) {
+          const secondToLastPassedPoint = passedPoints[passedPoints.length - 2];
+          const sectionDuration = (lastPassedPoint.actualTime - secondToLastPassedPoint.actualTime) / 60000;
+          const sectionDistance = lastPassedPoint.km - secondToLastPassedPoint.km;
+          lastSectionPace = sectionDistance > 0 ? sectionDuration / sectionDistance : totalAveragePace;
+        } else {
+          lastSectionPace = totalAveragePace; // If only one point, last section is the whole race so far
+        }
+
+        const averagePace = (totalAveragePace + lastSectionPace) / 2;
+        const expectedGoodPace = averagePace * 0.95;
+        const expectedBadPace = averagePace * 1.05;
+
+        for (let i = baselineIndex + 1; i < points.length; i++) {
+            const p = points[i];
+            const kmDiff = p.km - baseline.km;
+            p.expectedGoodTime = new Date(baseline.actualTime.getTime() + kmDiff * expectedGoodPace * 60000);
+            p.expectedBadTime = new Date(baseline.actualTime.getTime() + kmDiff * expectedBadPace * 60000);
+        }
+
+      } else {
+        // No passed checkpoints yet → base off startTime + declared paces
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          if (!p.passed) { // only update non-passed points
+            p.bestTime = calcTimeFromStart(p.km, bestPace);
+            p.worstTime = calcTimeFromStart(p.km, worstPace);
+          }
+           // And clear any expected times
+          p.expectedGoodTime = null;
+          p.expectedBadTime = null;
+        }
+      }
+    }
+
+    function markPassed(index) {
+      const p = points[index];
+      p.passed = true;
+      p.actualTime = new Date();
+      recalculateAll();
+      render();
+    }
+
+    function editPassed(index) {
+      const p = points[index];
+      const currentTime = p.actualTime.toTimeString().substring(0,5);
+      const input = prompt("Enter actual passing time (HH:MM)", currentTime);
+      if (!input || !/^\d{1,2}:\d{2}$/.test(input)) return;
+      
+      const [h, m] = input.split(':').map(Number);
+      const t = new Date(p.actualTime); 
+      t.setHours(h, m, 0, 0);
+      p.actualTime = t;
+      recalculateAll();
+      render();
+    }
+    
+    function currentPaceEstimate() {
+      const passed = points.filter(p => p.passed);
+      if (passed.length === 0 || !startTime) return null;
+      const last = passed[passed.length - 1];
+      const durationMinutes = (last.actualTime - startTime) / 60000;
+      if (last.km <= 0 || durationMinutes <= 0) return null;
+      return durationMinutes / last.km;
+    }
+
+    // Rendering
+    function render() {
+      const container = document.getElementById("points-container");
+      container.innerHTML = "";
+
+      points.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "timeline-item " + (p.passed ? "checked-item" : "");
+
+        let passedText = '';
+        if (p.passed) {
+          let paceText = '';
+          
+          // Find the previous passed point to calculate the split pace
+          let prevPassedPoint = null;
+          for (let j = i - 1; j >= 0; j--) {
+              if (points[j].passed) {
+                  prevPassedPoint = points[j];
+                  break;
+              }
+          }
+
+          // Use the last passed point as a baseline, or the race start time if this is the first point
+          const baseTime = prevPassedPoint ? prevPassedPoint.actualTime : startTime;
+          const baseKm = prevPassedPoint ? prevPassedPoint.km : 0;
+
+          if (p.actualTime && baseTime) {
+            const durationMinutes = (p.actualTime - baseTime) / 60000;
+            const distanceKm = p.km - baseKm;
+
+            // Only show pace if it's a valid calculation
+            if (distanceKm > 0 && durationMinutes > 0) {
+              const splitPace = durationMinutes / distanceKm;
+              paceText = `<br><span style="font-style: italic; color: #4b5563;">Pace since last: ${formatPace(splitPace)} min/km</span>`;
+            }
+          }
+          passedText = `Passed at ${formatTime(p.actualTime)}${paceText}`;
+        } else {
+          let expectedText = '';
+          if (p.expectedGoodTime && p.expectedBadTime) {
+              expectedText = `<br><span style="font-style: italic; color: #7e22ce;">Expected: ${formatTime(p.expectedGoodTime)} - ${formatTime(p.expectedBadTime)}</span>`;
+          }
+          passedText = `Estimated between ${formatTime(p.bestTime)} - ${formatTime(p.worstTime)}${expectedText}`;
+        }
+
+        const buttonClass = p.passed ? 'edit' : 'mark';
+        const buttonIcon = p.passed ? '✏️' : '✔️';
+
+        div.innerHTML = `
+          <div class="timeline-dot"></div>
+          <div class="item-content">
+            <div class="item-info">
+              <h3 class="item-title">KM ${p.km}</h3>
+              <div class="item-subtitle">${passedText}</div>
+            </div>
+            <div class="item-actions">
+              <input type="number" value="${p.km}" step="0.1" min="0"
+                class="km-input"
+                onchange="points[${i}].km=+this.value; recalculateAll(); render();"/>
+              <button onclick="${p.passed ? `editPassed(${i})` : `markPassed(${i})`}" class="action-btn ${buttonClass}">
+                ${buttonIcon}
+              </button>
+              <button onclick="removePoint(${i})" class="action-btn remove">🗑️</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      // stats
+      const next = points.find(p => !p.passed);
+      document.getElementById("next-checkpoint").textContent = next ? "KM " + next.km : "None";
+      document.getElementById("next-window").textContent = next ? `${formatTime(next.bestTime)} - ${formatTime(next.worstTime)}` : "";
+      document.getElementById("passed-count").textContent = `${points.filter(p => p.passed).length} of ${points.length}`;
+
+      const pace = currentPaceEstimate();
+      document.getElementById("pace-estimate").textContent = pace ? formatPace(pace) + " min/km" : "N/A";
+
+      document.getElementById("stats-section").classList.toggle("hidden", points.length === 0);
+    }
+
+    // Init
+    function getStartTimeFromInput() {
+      const input = document.getElementById("start-time").value;
+      if (!input) {
+        const now = new Date();
+        now.setSeconds(0,0);
+        return now;
+      }
+      const [h, m] = input.split(":").map(Number);
+      const t = new Date();
+      t.setHours(h, m, 0, 0);
+      return t;
+    }
+
+    // called when “Start Tracking” is pressed
+    document.getElementById("start-btn").onclick = () => {
+      bestPace = parsePaceStr(document.getElementById("best-pace").value || "5:30");
+      worstPace = parsePaceStr(document.getElementById("worst-pace").value || "6:15");
+
+      startTime = getStartTimeFromInput();
+      trackingStarted = true;
+      document.getElementById("tracking-section").classList.remove("hidden");
+
+      if (points.length === 0) {
+          addPoint(5);
+      } else {
+        recalculateAll();
+        render();
+      }
+    };
+
+    // listen for edits to start time while tracking
+    document.getElementById("start-time").addEventListener("change", () => {
+      if (trackingStarted) {
+        startTime = getStartTimeFromInput();
+        recalculateAll();
+        render();
+      }
+    });
+
+    document.getElementById("add-point").onclick = () => addPoint();
+  </script>
+</body>
+</html>
+
+
